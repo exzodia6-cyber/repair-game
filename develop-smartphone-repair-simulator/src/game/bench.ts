@@ -2,6 +2,7 @@
 // Рабочий стол: ремонт смартфона руками (drag&drop, инструменты, мини-игры)
 import { trap, W, H, R, P, ell, rr, rro, line, circle, ring, dither, shade, mix, rng, text, wrap, panel, button, inside, mk, cx, noiseTex, money, fmtTime } from './gfx';
 import { S, upg, TS, CLOSE, invCount, invAdd, toast, rand } from './state';
+import { canTakePart, notePartUsed, refundPart, finishManual } from './orders';
 import { A } from './audio';
 import { PART_TYPES, PART_ORDER, FAULTS, MIC_PRICE } from './data';
 import { COMPS, CONNS, TOOLNAMES, layoutOf, phoneRect, createPhone, canRemove, canInstall, accessible, connReady, assembleIssues, faultIssues, powerOK, chargeOK, compBad, drawFrame, drawCover, drawShield, drawBattery, drawCamera, drawBoard, drawPort, drawSpeaker, drawMic, drawFlex, drawButton, drawConn, drawDisplay, drawMidframe, looseSprite, looseSize } from './parts';
@@ -63,7 +64,6 @@ export class Bench {
   // ---------- обновление ----------
   update(dt: number) {
     this.t += dt; const g = this.game; this.mx = g.mx; this.my = g.my;
-    S.min = Math.min(CLOSE, S.min + dt * TS * (upg('desk') ? 0.85 : 1));
     if (this.msg) { this.msg.d -= dt; if (this.msg.d <= 0) this.msg = null; }
     if (this.flipDir) { this.flip += dt * 3.2; if (this.flip >= 1) { this.flip = 0; this.flipDir = 0; } else if (this.flip >= 0.5 && !this.flipDone) { this.ph.side = this.ph.side === 'front' ? 'back' : 'front'; this.flipDone = true; } }
     osUpdate(this.ph, dt);
@@ -135,7 +135,7 @@ export class Bench {
   dropLoose(o: any, x: number, y: number, force = false) {
     const ph = this.ph, pr = this.pr(), L = layoutOf(ph.m), id = o.id, d = COMPS[id];
     // возврат новой детали в коробку
-    if (o.st.isNew) { const bx = BOXES.find(b => b.t === id && this.inRect(x, y, b)); if (bx) { invAdd(this.invKeyOf(id), 1); A.sfx('put'); this.say('Деталь возвращена в коробку.'); return; } }
+    if (o.st.isNew) { const bx = BOXES.find(b => b.t === id && this.inRect(x, y, b)); if (bx) { invAdd(this.invKeyOf(id), 1); refundPart(this.cur, this.invKeyOf(id)); A.sfx('put'); this.say('Деталь возвращена в коробку.'); return; } }
     if (this.inRect(x, y, pr, 4) && !ph.c[id].in) {
       const err = canInstall(ph, id); const lx = x - pr.x, ly = y - pr.y; const slot = id === 'cover' || id === 'display' ? { x: 0, y: 0, w: ph.m.w, h: ph.m.h } : L.comps[id];
       if (!err && this.inRect(lx, ly, slot, 16)) {
@@ -157,8 +157,8 @@ export class Bench {
   }
   invKeyOf(id: string) { return id === 'mic' ? 'mic' : this.ph.m.id + ':' + id; }
   newPart(type: string) {
-    const ph = this.ph; const key = this.invKeyOf(type); if (!(S.inv[key] > 0)) { this.bad('Нет такой детали на складе. Закажите в магазине (компьютер).'); return; }
-    invAdd(key, -1); const st: any = { in: false, bad: false, isNew: true, adh: 0 }; if (type === 'port') st.pads = [0, 1, 2, 3].map(() => ({ s: 0, heat: 0 })); if (type === 'mic') st.pads = [{ s: 1, heat: 0 }, { s: 1, heat: 0 }];
+    const ph = this.ph; const key = this.invKeyOf(type); if (!canTakePart(this.cur, key)) { this.bad('Нет свободной детали (на складе нет или она зарезервирована под другой заказ).'); return; }
+    invAdd(key, -1); notePartUsed(this.cur, key); const st: any = { in: false, bad: false, isNew: true, adh: 0 }; if (type === 'port') st.pads = [0, 1, 2, 3].map(() => ({ s: 0, heat: 0 })); if (type === 'mic') st.pads = [{ s: 1, heat: 0 }, { s: 1, heat: 0 }];
     this.held = { id: type, st, x: this.mx, y: this.my, uid: Math.random() }; this.heldHow = 'hand'; A.sfx('pick'); this.say('Новая деталь: ' + PART_TYPES[type][0] + '. Перенесите её на место.', 2.5);
   }
   // ---------- мышь ----------
@@ -262,13 +262,13 @@ export class Bench {
     if (id === 'flip') { if (this.flipDir) return; this.flipDir = 1; this.flip = 0.001; this.flipDone = false; A.sfx('paper'); if (this.autoHint === false) { } }
     if (id === 'power') { const r = pressPower(ph); if (r !== 'ok') this.say(r === 'button' ? 'Кнопка не реагирует.' : r === 'nobatt' ? 'Нет питания: батарея/плата не подключены.' : 'Дисплей не подключён.', 2.5, '#ff8a7a'); else this.cur.visit.diagnosed = true; }
     if (id === 'hint') { this.hintT = 9; }
-    if (id === 'back') { this.game.go('shop', { from: 'bench' }); }
+    if (id === 'back') { this.game.go('shop', { from: 'bench', job: this.cur }); }
     if (id === 'done') this.finish(false);
   }
   finish(force: boolean) {
     const ph = this.ph; const a = assembleIssues(ph); if (a.length) { this.bad(a[0] + '.'); return; }
     const f = faultIssues(ph); if (f.length && !force) { this.confirm = { f }; return; }
-    this.release(); this.cur.result = { fixed: f.length === 0, issues: f, wiped: !!ph.wiped, mishaps: this.mishaps }; this.cur.repaired = true; this.game.go('shop', { from: 'bench', done: true });
+    this.release(); this.cur.mishaps = this.mishaps; finishManual(this.cur, { fixed: f.length === 0, issues: f, wiped: !!ph.wiped, mishaps: this.mishaps }); this.game.go('shop', { from: 'bench', done: true, job: this.cur });
   }
   // ---------- подсказка ----------
   removalHint(id: string): string {

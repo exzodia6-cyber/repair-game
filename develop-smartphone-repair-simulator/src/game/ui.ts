@@ -52,8 +52,9 @@ export class Report {
     rows.forEach((x, i) => { const y = 56 + i * 16; text(c, x[0], 90, y, '#e0d4b4', { shadow: 0 }); text(c, money(x[1]), 550, y, x[2], { align: 'right', shadow: 0 }); R(c, '#3a2e22', 88, y + 11, 464, 1); });
     text(c, 'ПРИБЫЛЬ ЗА ДЕНЬ', 90, 160, '#fff', { shadow: 0 }); text(c, money(r.profit), 550, 160, r.profit >= 0 ? '#6fe08a' : '#ff6a5a', { align: 'right' });
     text(c, 'Деньги: ' + money(r.money), 90, 178, '#ffd23c', { shadow: 0 }); text(c, 'Ремонтов: ' + r.repairs + '   Репутация: ' + Math.round(S.rep) + ' (' + (r.repDelta >= 0 ? '+' : '') + r.repDelta.toFixed(1) + ')', 90, 194, '#9ad0ff', { shadow: 0 });
-    text(c, 'Отзывы клиентов:', 90, 214, '#ffd23c', { shadow: 0 }); if (!r.reviews.length) text(c, 'сегодня без отзывов', 90, 228, '#8a7a68', { shadow: 0 });
-    r.reviews.slice(0, 4).forEach((x: any, i: number) => { const y = 228 + i * 20; stars(c, 90, y, x.stars); text(c, x.name.slice(0, 14), 180, y, '#9ad0ff', { shadow: 0 }); text(c, x.text.slice(0, 40), 90, y + 10, '#e0d4b4', { shadow: 0 }); });
+    text(c, 'Налог с выдач: ' + money(r.tax || 0) + '   Открытых заказов: ' + (r.open || 0), 90, 204, '#b8a888', { shadow: 0 });
+    text(c, 'Отзывы клиентов:', 90, 218, '#ffd23c', { shadow: 0 }); if (!r.reviews.length) text(c, 'сегодня без отзывов', 90, 232, '#8a7a68', { shadow: 0 });
+    r.reviews.slice(0, 4).forEach((x: any, i: number) => { const y = 232 + i * 19; stars(c, 90, y, x.stars); text(c, x.name.slice(0, 14), 180, y, '#9ad0ff', { shadow: 0 }); text(c, x.text.slice(0, 40), 90, y + 10, '#e0d4b4', { shadow: 0 }); });
     if (r.bankrupt) { text(c, 'ВЫ НЕ СМОГЛИ ЗАПЛАТИТЬ ПО СЧЕТАМ!', 320, 318, '#ff6a5a', { align: 'center' }); button(c, 240, 328, 160, 16, 'Дальше', inside(this.mx, this.my, 240, 328, 160, 16), { col: '#6a3a3a' }); }
     else { text(c, 'Завтра аренда: ' + money(nextRent()) + '. Закажите запчасти заранее!', 320, 306, '#b8a888', { align: 'center', shadow: 0 }); button(c, 220, 322, 200, 20, 'Следующий день', inside(this.mx, this.my, 220, 322, 200, 20), { col: '#3a6a3a' }); }
   }
