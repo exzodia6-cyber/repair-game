@@ -248,7 +248,7 @@ export class ShopBase {
     // калькулятор и ручка
     rr(c, 250, 342, 22, 16, 2, '#2a2c34'); R(c, '#9ac8a0', 252, 344, 18, 4); for (let i = 0; i < 6; i++) R(c, '#cfd0c8', 253 + (i % 3) * 6, 350 + Math.floor(i / 3) * 4, 4, 3);
     // подсветка горячих точек
-    const h = this.hot(this.mx, this.my); if (h && !this.dlg && !this.panelId && h !== 'phone') { const r = HOT.find(x => x[0] === h)[1]; c.fillStyle = 'rgba(255,226,160,.9)'; for (let i = 0; i < r.w; i += 4) { c.fillRect(r.x + i, r.y - 1, 2, 1); c.fillRect(r.x + i, r.y + r.h, 2, 1); } for (let i = 0; i < r.h; i += 4) { c.fillRect(r.x - 1, r.y + i, 1, 2); c.fillRect(r.x + r.w, r.y + i, 1, 2); } }
+    const h = this.hot(this.mx, this.my); if (h && !this.dlg && !this.panelId && h !== 'phone') { const r = HOT.find(x => x[0] === h)?.[1]; if (!r) return; c.fillStyle = 'rgba(255,226,160,.9)'; for (let i = 0; i < r.w; i += 4) { c.fillRect(r.x + i, r.y - 1, 2, 1); c.fillRect(r.x + i, r.y + r.h, 2, 1); } for (let i = 0; i < r.h; i += 4) { c.fillRect(r.x - 1, r.y + i, 1, 2); c.fillRect(r.x + r.w, r.y + i, 1, 2); } }
   }
   drawHud(c: any) {
     // потолочная панель: репутация, время
